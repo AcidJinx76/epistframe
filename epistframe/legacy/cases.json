@@ -1,0 +1,17 @@
+[
+ ["EF0 claim x done",null,{"item":"x","claim":"done","check":"unknown","relation":"unknown"}],
+ ["EF0 claim x done\r\n","EF0 check x done\n",{"item":"x","claim":"done","check":"done","relation":"agree"}],
+ ["EF0 claim x open","EF0 check x done",{"item":"x","claim":"open","check":"done","relation":"disagree"}],
+ ["EF0 claim x open","EF0 check x open",{"item":"x","claim":"open","check":"open","relation":"agree"}],
+ ["EF0 claim x unknown","EF0 check x open",{"item":"x","claim":"unknown","check":"open","relation":"unknown"}],
+ ["EF0 claim x done","EF0 check x unknown",{"item":"x","claim":"done","check":"unknown","relation":"unknown"}],
+ ["EF0 claim x done","EF0 check y done",null],
+ ["EF0 claim x done","EF0 claim x done",null],
+ ["EF1 claim x done",null,null],
+ ["EF0 claim x verified",null,null],
+ ["EF0 claim x done\n\n",null,null],
+ ["EF0 claim x done extra",null,null],
+ ["EF0 claim café done",null,null],
+ ["EF0  claim x done",null,null],
+ ["EF0 claim x done","",null]
+]
