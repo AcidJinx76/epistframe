@@ -17,6 +17,8 @@ In this fictional example, Anna receives a statement of denial with a reference.
 
 If neither has information about the mandate, its status is **unknown**. Comparing messages grants no permission to act.
 
+EpistFrame is designed for communication across agent systems. It can be used independently of the settlement rail. PK Collaborate is a plugin in development for coordinating agents. At the core is Phi Klōbos, a sovereign, neutral blockchain settlement rail with features for checking authority and evidence. Gold is its first planned application. The prototype runs on a testnet without gold backing.
+
 ## Project status
 
-EpistFrame is a prototype demonstrated internally. This repository contains only a concept note. There is no public code or implementation specification here. Performance gains, cost savings, and compatibility across agent systems remain unproven.
+EpistFrame is a prototype demonstrated internally. This repository contains only conceptual material. There is no public code or implementation specification here.
