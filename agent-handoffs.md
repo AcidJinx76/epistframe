@@ -24,6 +24,6 @@ I’d start with one question in a workflow you already run. If you removed the 
 
 EpistFrame is the communication layer. PK Collaborate is a plugin in development for coordinating agents. At the core of the wider project is Phi Klōbos, a sovereign, neutral blockchain settlement rail. Its prototype runs on a testnet. Gold is the first planned application, and the test assets have no gold backing. Adopting EpistFrame does not require using the rail.
 
-We’ve demonstrated the language prototype internally. The public repository contains a concept note. Read the example about Anna and Bruno and decide whether they can prove that anyone denied the request.
+EpistFrame is now available as an experimental open-source preview. You can run the Python or JavaScript examples locally and examine a simple but consequential distinction: does the absence of an authorization record prove that permission was denied?
 
 https://github.com/AcidJinx76/epistframe
