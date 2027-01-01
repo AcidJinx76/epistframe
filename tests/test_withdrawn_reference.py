@@ -1,8 +1,8 @@
-"""A caller can withdraw evidence without rewriting an EF1 review.
+"""Withdraw a source without rewriting an EF1 review.
 
-Run from the repository root with python3 -m unittest discover -s tests.
-EF1 has no retraction verb. The caller supplies both the withdrawal and the
-dependency map. Different reference IDs alone cannot establish independence.
+Run from the repository root with python3 -m unittest discover -s tests -v.
+EF1 has no retraction verb. The caller supplies the withdrawal and lineage.
+A distinct reference ID alone cannot establish an independent observation.
 """
 
 import json
@@ -25,35 +25,49 @@ def run(client, *args, data=b""):
     ).stdout
 
 
-class WithdrawnReferenceTests(unittest.TestCase):
-    def test_agreement_survives_on_the_wire_while_support_changes(self):
-        # The job and its revision stay fixed. A later event withdraws logA.
-        # The check either cites a copy of logA or a separate observation.
-        for sender, reviewer in [(PYTHON, NODE), (NODE, PYTHON)]:
-            claim = run(sender, "claim", "A", "CI8", "build42", "done",
-                        "logA", "unknown", "Build complete")
-            with tempfile.TemporaryDirectory() as directory:
-                path = Path(directory) / "claim.json"
-                path.write_bytes(claim)
-                for ref, expected in [("copyB", []), ("scanB", ["B"]), ("unmapped", [])]:
-                    with self.subTest(sender=sender[1], ref=ref):
-                        reply = run(reviewer, "check", "-", "B", "done", ref,
-                                    "unknown", "Build complete", data=claim)
-                        raw = run(sender, "read", str(path), "-", data=reply)
-                        self.assertEqual(raw, run(reviewer, "read", str(path), "-", data=reply))
-                        view = json.loads(raw)
-                        self.assertEqual(view["checks"][0]["work"], "agree")
-                        self.assertEqual(view["verifiedWork"], "unknown")
-                        self.assertEqual(view["verifiedAuthority"], "unknown")
-                        self.assertFalse(view["canAct"])
-                        self.assertFalse(view["execute"])
-                        messages = [view["claim"], view["checks"][0]["message"]]
-                        self.assertEqual(messages, [json.loads(claim), json.loads(reply)])
-                        self.assertEqual([m[7] for m in messages], ["logA", ref])
+def support(message, origins, withdrawn):
+    # Caller example only. Each known reference has one original source.
+    source = origins.get(message[7])
+    if source is None:
+        return "unresolved"
+    return "withdrawn" if source in withdrawn else "retained"
 
-                        # Example caller policy only. Unknown lineage stays unresolved.
-                        sources = {"logA": "logA", "copyB": "logA", "scanB": "scanB"}
-                        withdrawn = {"logA"}
-                        remaining = [m[1] for m in messages
-                                     if m[7] in sources and sources[m[7]] not in withdrawn]
-                        self.assertEqual(remaining, expected)
+
+class WithdrawnReferenceTests(unittest.TestCase):
+    def test_same_review_different_lineage(self):
+        for sender, reviewer in [(PYTHON, NODE), (NODE, PYTHON)]:
+            with self.subTest(sender=sender[1]):
+                claim = run(sender, "claim", "A", "CI8", "build42", "done",
+                            "logA", "unknown", "Build complete")
+                reply = run(reviewer, "check", "-", "B", "done", "refB",
+                            "unknown", "Build complete", data=claim)
+                with tempfile.TemporaryDirectory() as directory:
+                    path = Path(directory) / "claim.json"
+                    path.write_bytes(claim)
+                    raw = run(sender, "read", str(path), "-", data=reply)
+                    self.assertEqual(raw, run(reviewer, "read", str(path), "-", data=reply))
+
+                view = json.loads(raw)
+                check, = view["checks"]
+                self.assertEqual(check["work"], "agree")
+                self.assertEqual(view["verifiedWork"], "unknown")
+                self.assertEqual(view["verifiedAuthority"], "unknown")
+                self.assertIs(view["canAct"], False)
+                self.assertIs(view["execute"], False)
+                messages = [view["claim"], check["message"]]
+                self.assertEqual(messages, [json.loads(claim), json.loads(reply)])
+                self.assertEqual([m[7] for m in messages], ["logA", "refB"])
+
+                # Reuse the exact same review. Only the caller's evidence varies.
+                for case, lineage, before, after in [
+                    ("copy", {"refB": "logA"}, "retained", "withdrawn"),
+                    ("independent", {"refB": "scanB"}, "retained", "retained"),
+                    ("unknown", {}, "unresolved", "unresolved"),
+                ]:
+                    with self.subTest(lineage=case):
+                        origins = {"logA": "logA", **lineage}
+                        self.assertEqual([support(m, origins, set()) for m in messages],
+                                         ["retained", before])
+                        self.assertEqual([support(m, origins, {"logA"}) for m in messages],
+                                         ["withdrawn", after])
+                self.assertEqual(view, json.loads(raw))
